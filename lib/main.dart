@@ -14,10 +14,16 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'Input Demos',
+      title: 'BoilderPlate App',
       theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color.fromARGB(255, 0, 115, 255),
+        ),
         useMaterial3: true,
+        appBarTheme: const AppBarTheme(
+          backgroundColor: Color.fromARGB(255, 0, 115, 255),
+          foregroundColor: Colors.white, // title/icon color
+        ),
       ),
       home: const HomeScreen(),
     );
@@ -32,7 +38,7 @@ class HomeScreen extends StatelessWidget {
       title: 'Basic Inputs',
       subtitle: 'Text, checkbox, radio, switch, slider, dropdown',
       icon: Icons.input,
-      color: Colors.deepPurple,
+      color: Color.fromARGB(255, 17, 0, 255),
       screen: BasicInputsScreen(),
     ),
     _Demo(
@@ -62,8 +68,9 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Input Demos'),
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
+        title: const Text('Boilerplate App'),
+        backgroundColor: Theme.of(context).colorScheme.primary,
+        foregroundColor: Theme.of(context).colorScheme.onPrimary,
       ),
       body: ListView.separated(
         padding: const EdgeInsets.all(16),
@@ -74,12 +81,18 @@ class HomeScreen extends StatelessWidget {
           return Card(
             clipBehavior: Clip.antiAlias,
             child: ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 20,
+                vertical: 8,
+              ),
               leading: CircleAvatar(
                 backgroundColor: demo.color.withAlpha(30),
                 child: Icon(demo.icon, color: demo.color),
               ),
-              title: Text(demo.title, style: const TextStyle(fontWeight: FontWeight.w600)),
+              title: Text(
+                demo.title,
+                style: const TextStyle(fontWeight: FontWeight.w600),
+              ),
               subtitle: Text(demo.subtitle),
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.push(
