@@ -14,10 +14,15 @@
 	<string>Used to save captured photos and videos.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
 	<true/>
+	<!-- Google Sign-in Section — see https://pub.dev/packages/google_sign_in_ios#ios-integration -->
+	<key>GIDClientID</key>
+	<string>1016767921529-5lhpl63uqi7nrf1s0b6ta656jij6qiqi.apps.googleusercontent.com</string>
+	<key>GIDServerClientID</key>
+	<string>1016767921529-qmjhdj0n0vtas71ub8qn4rg6elh111q7.apps.googleusercontent.com</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>App Boilerplate</string>
+	<string>Hangout</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -25,9 +30,22 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>app_boilerplate</string>
+	<string>hangout</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
+	<!-- Reversed form of the iOS client id above — required for the Google
+	     Sign-In redirect callback. -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>com.googleusercontent.apps.1016767921529-5lhpl63uqi7nrf1s0b6ta656jij6qiqi</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleShortVersionString</key>
 	<string>$(FLUTTER_BUILD_NAME)</string>
 	<key>CFBundleSignature</key>

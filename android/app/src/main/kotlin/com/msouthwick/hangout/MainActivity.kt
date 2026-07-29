@@ -1,4 +1,4 @@
-package com.example.app_boilerplate
+package com.msouthwick.hangout
 
 import io.flutter.embedding.android.FlutterActivity
 

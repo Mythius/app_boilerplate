@@ -1,11 +1,20 @@
 import 'package:flutter/material.dart';
-import 'screens/basic_inputs_screen.dart';
-import 'screens/date_time_screen.dart';
-import 'screens/media_screen.dart';
-import 'screens/map_screen.dart';
+import 'package:provider/provider.dart';
+
+import 'screens/home_shell.dart';
+import 'screens/phone_entry_screen.dart';
+import 'screens/sign_in_screen.dart';
+import 'services/notification_service.dart';
+import 'state/app_state.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
   runApp(const MyApp());
+  // Fire-and-forget: notification setup (which prompts for a permission on
+  // Android 13+) must never block the first frame — awaiting it here before
+  // runApp() left the app stuck on the native splash screen if that prompt
+  // was ever slow to resolve.
+  NotificationService.instance.init();
 }
 
 class MyApp extends StatelessWidget {
@@ -13,112 +22,49 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'BoilderPlate App',
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color.fromARGB(255, 0, 115, 255),
+    final colorScheme = ColorScheme.fromSeed(seedColor: const Color(0xFFFF6F3C));
+    return ChangeNotifierProvider(
+      create: (_) => AppState()..bootstrap(),
+      child: MaterialApp(
+        title: 'Hangout',
+        theme: ThemeData(
+          colorScheme: colorScheme,
+          useMaterial3: true,
+          appBarTheme: const AppBarTheme(centerTitle: false),
+          cardTheme: const CardThemeData(
+            elevation: 0,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.all(Radius.circular(16))),
+          ),
+          inputDecorationTheme: const InputDecorationTheme(
+            border: OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12))),
+          ),
+          filledButtonTheme: FilledButtonThemeData(
+            style: FilledButton.styleFrom(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            ),
+          ),
         ),
-        useMaterial3: true,
-        appBarTheme: const AppBarTheme(
-          backgroundColor: Color.fromARGB(255, 0, 115, 255),
-          foregroundColor: Colors.white, // title/icon color
-        ),
+        home: const _RootRouter(),
       ),
-      home: const HomeScreen(),
     );
   }
 }
 
-class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
-
-  static const _demos = [
-    _Demo(
-      title: 'Basic Inputs',
-      subtitle: 'Text, checkbox, radio, switch, slider, dropdown',
-      icon: Icons.input,
-      color: Color.fromARGB(255, 17, 0, 255),
-      screen: BasicInputsScreen(),
-    ),
-    _Demo(
-      title: 'Date & Time',
-      subtitle: 'Date picker, time picker, date range',
-      icon: Icons.calendar_month,
-      color: Colors.teal,
-      screen: DateTimeScreen(),
-    ),
-    _Demo(
-      title: 'Photo & Video',
-      subtitle: 'Camera capture and gallery picker',
-      icon: Icons.camera_alt,
-      color: Colors.orange,
-      screen: MediaScreen(),
-    ),
-    _Demo(
-      title: 'Pin Drop Map',
-      subtitle: 'Tap to drop a pin on an interactive map',
-      icon: Icons.map,
-      color: Colors.green,
-      screen: MapScreen(),
-    ),
-  ];
+class _RootRouter extends StatelessWidget {
+  const _RootRouter();
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Boilerplate App'),
-        backgroundColor: Theme.of(context).colorScheme.primary,
-        foregroundColor: Theme.of(context).colorScheme.onPrimary,
-      ),
-      body: ListView.separated(
-        padding: const EdgeInsets.all(16),
-        itemCount: _demos.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 12),
-        itemBuilder: (context, i) {
-          final demo = _demos[i];
-          return Card(
-            clipBehavior: Clip.antiAlias,
-            child: ListTile(
-              contentPadding: const EdgeInsets.symmetric(
-                horizontal: 20,
-                vertical: 8,
-              ),
-              leading: CircleAvatar(
-                backgroundColor: demo.color.withAlpha(30),
-                child: Icon(demo.icon, color: demo.color),
-              ),
-              title: Text(
-                demo.title,
-                style: const TextStyle(fontWeight: FontWeight.w600),
-              ),
-              subtitle: Text(demo.subtitle),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => demo.screen),
-              ),
-            ),
-          );
-        },
-      ),
-    );
+    final status = context.watch<AppState>().status;
+    switch (status) {
+      case AuthStatus.unknown:
+        return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      case AuthStatus.signedOut:
+        return const SignInScreen();
+      case AuthStatus.needsPhoneNumber:
+        return const PhoneEntryScreen();
+      case AuthStatus.signedIn:
+        return const HomeShell();
+    }
   }
-}
-
-class _Demo {
-  final String title;
-  final String subtitle;
-  final IconData icon;
-  final Color color;
-  final Widget screen;
-
-  const _Demo({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    required this.color,
-    required this.screen,
-  });
 }
