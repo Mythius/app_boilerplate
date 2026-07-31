@@ -118,6 +118,24 @@ class ApiClient {
     return AppUser.fromJson(_decode(res) as Map<String, dynamic>);
   }
 
+  Future<AppUser> setAvailabilityMessage(String? message) async {
+    final res = await http.put(
+      _uri('/me/availability-message'),
+      headers: _headers,
+      body: jsonEncode({'availabilityMessage': message}),
+    );
+    return AppUser.fromJson(_decode(res) as Map<String, dynamic>);
+  }
+
+  Future<void> registerFcmToken(String fcmToken) async {
+    final res = await http.put(
+      _uri('/me/fcm-token'),
+      headers: _headers,
+      body: jsonEncode({'fcmToken': fcmToken}),
+    );
+    _decode(res);
+  }
+
   Future<List<Friend>> fetchFriends() async {
     final res = await http.get(_uri('/friends'), headers: _headers);
     final body = _decode(res) as List<dynamic>;

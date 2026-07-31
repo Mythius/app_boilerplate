@@ -11,9 +11,10 @@ import '../services/notification_service.dart';
 enum AuthStatus { unknown, signedOut, needsPhoneNumber, signedIn }
 
 /// Central app state: current user, friends, pending requests. Polls
-/// GET /friends every 20s while the app is in the foreground and fires a
-/// local notification whenever a friend flips to available and the user has
-/// notifications enabled for them.
+/// GET /friends every 20s while the app is in the foreground to keep the
+/// friends list fresh. "Friend became available" alerts themselves are
+/// pushed by the backend via FCM (see NotificationService) so they arrive
+/// even when the app isn't open — this just registers the device for them.
 class AppState extends ChangeNotifier with WidgetsBindingObserver {
   final ApiClient _api = ApiClient.instance;
 
@@ -25,7 +26,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
   String? error;
 
   Timer? _pollTimer;
-  Map<int, bool> _lastAvailability = {};
+  bool _watchingTokenRefresh = false;
 
   AppState() {
     WidgetsBinding.instance.addObserver(this);
@@ -55,6 +56,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       if (status == AuthStatus.signedIn) {
         await refreshAll();
         _startPolling();
+        unawaited(_registerPushTokenFromDevice());
       }
     } catch (_) {
       try {
@@ -73,6 +75,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     if (status == AuthStatus.signedIn) {
       refreshAll();
       _startPolling();
+      unawaited(_registerPushTokenFromDevice());
     }
     notifyListeners();
   }
@@ -83,11 +86,44 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     status = AuthStatus.signedIn;
     await refreshAll();
     _startPolling();
+    unawaited(_registerPushTokenFromDevice());
     notifyListeners();
+  }
+
+  Future<void> _registerPushTokenFromDevice() async {
+    // Ensure Firebase is actually initialized before touching anything that
+    // depends on it — NotificationService.init() also runs from main(), but
+    // that's fire-and-forget so it may not have finished yet; init() is an
+    // idempotent no-op if it already has.
+    await NotificationService.instance.init();
+
+    if (!_watchingTokenRefresh) {
+      _watchingTokenRefresh = true;
+      NotificationService.instance.onTokenRefresh.listen((token) {
+        if (status == AuthStatus.signedIn) _registerPushToken(token);
+      });
+    }
+
+    final token = await NotificationService.instance.getToken();
+    if (token != null) await _registerPushToken(token);
+  }
+
+  Future<void> _registerPushToken(String token) async {
+    try {
+      await _api.registerFcmToken(token);
+    } catch (_) {
+      // best-effort — push registration failures shouldn't block the app
+    }
   }
 
   Future<void> setAvailability(bool available) async {
     final user = await _api.setAvailability(available);
+    currentUser = user;
+    notifyListeners();
+  }
+
+  Future<void> setAvailabilityMessage(String? message) async {
+    final user = await _api.setAvailabilityMessage(message);
     currentUser = user;
     notifyListeners();
   }
@@ -98,9 +134,7 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
 
   Future<void> refreshFriends() async {
     try {
-      final updated = await _api.fetchFriends();
-      _checkForNewlyAvailable(updated);
-      friends = updated;
+      friends = await _api.fetchFriends();
       error = null;
     } catch (e) {
       error = e.toString();
@@ -117,16 +151,6 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
       // non-fatal — friends list is the primary view
     }
     notifyListeners();
-  }
-
-  void _checkForNewlyAvailable(List<Friend> updated) {
-    for (final friend in updated) {
-      final was = _lastAvailability[friend.id];
-      if (was == false && friend.availableForHangout && friend.notify) {
-        NotificationService.instance.notifyAvailable(friend.displayName);
-      }
-    }
-    _lastAvailability = {for (final f in updated) f.id: f.availableForHangout};
   }
 
   Future<void> sendFriendRequest(String phoneNumber) async {
@@ -165,7 +189,6 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     friends = [];
     incomingRequests = [];
     outgoingRequests = [];
-    _lastAvailability = {};
     status = AuthStatus.signedOut;
     notifyListeners();
   }

@@ -43,15 +43,9 @@ class _SignInScreenState extends State<SignInScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Image.asset('assets/branding/logo.png', height: 64),
-              const SizedBox(height: 24),
-              Text(
-                'See which friends are free, right now.',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
-              ),
+              // The logo bakes in its own tagline ("Disconnect. Make
+              // memories."), so no separate tagline text is needed here.
+              Image.asset('assets/branding/logo.png', height: 88),
               const SizedBox(height: 48),
               if (_error != null) ...[
                 Text(_error!, style: TextStyle(color: theme.colorScheme.error)),

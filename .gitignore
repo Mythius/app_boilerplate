@@ -43,3 +43,7 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Firebase config — identifies your project; keep out of version control
+# since this is a personal repo (not strictly secret, but no need to track).
+/android/app/google-services.json

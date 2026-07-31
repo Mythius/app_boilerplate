@@ -37,6 +37,8 @@ dependencies:
   flutter_secure_storage: ^9.2.4
   flutter_local_notifications: ^18.0.1
   provider: ^6.1.2
+  firebase_core: ^4.12.1
+  firebase_messaging: ^16.4.3
 
 dev_dependencies:
   flutter_test:
@@ -54,6 +56,12 @@ flutter_launcher_icons:
   android: "launcher_icon"
   ios: true
   image_path: "assets/branding/app_icon.png"
+  # The App Store rejects icons with transparency; our master is a
+  # transparent glyph cutout, so flatten it onto the brand's dark navy for
+  # iOS specifically. Android keeps the transparent version (adaptive icons
+  # handle it natively).
+  remove_alpha_ios: true
+  background_color_ios: "#07092a"
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -67,7 +75,7 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/branding/
+    - assets/branding/logo.png
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
