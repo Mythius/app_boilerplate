@@ -116,6 +116,12 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     }
   }
 
+  Future<void> setName(String name) async {
+    final user = await _api.setName(name);
+    currentUser = user;
+    notifyListeners();
+  }
+
   Future<void> setAvailability(bool available) async {
     final user = await _api.setAvailability(available);
     currentUser = user;

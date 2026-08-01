@@ -11,32 +11,61 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  late final TextEditingController _controller;
-  bool _saving = false;
-  String? _error;
+  late final TextEditingController _nameController;
+  late final TextEditingController _messageController;
+  bool _savingName = false;
+  bool _savingMessage = false;
+  String? _nameError;
+  String? _messageError;
 
   static const _defaultPreview = '{Your name} is available to hang out!';
 
   @override
   void initState() {
     super.initState();
-    final current = context.read<AppState>().currentUser?.availabilityMessage;
-    _controller = TextEditingController(text: current ?? '');
+    final user = context.read<AppState>().currentUser;
+    _nameController = TextEditingController(text: user?.name ?? '');
+    _messageController = TextEditingController(text: user?.availabilityMessage ?? '');
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _nameController.dispose();
+    _messageController.dispose();
     super.dispose();
   }
 
-  Future<void> _save() async {
+  Future<void> _saveName() async {
+    final name = _nameController.text.trim();
+    if (name.isEmpty) {
+      setState(() => _nameError = 'Name can\'t be blank');
+      return;
+    }
     setState(() {
-      _saving = true;
-      _error = null;
+      _savingName = true;
+      _nameError = null;
     });
     try {
-      final text = _controller.text.trim();
+      await context.read<AppState>().setName(name);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Saved')),
+        );
+      }
+    } catch (e) {
+      setState(() => _nameError = 'Failed to save: $e');
+    } finally {
+      if (mounted) setState(() => _savingName = false);
+    }
+  }
+
+  Future<void> _saveMessage() async {
+    setState(() {
+      _savingMessage = true;
+      _messageError = null;
+    });
+    try {
+      final text = _messageController.text.trim();
       await context.read<AppState>().setAvailabilityMessage(text.isEmpty ? null : text);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -44,9 +73,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         );
       }
     } catch (e) {
-      setState(() => _error = 'Failed to save: $e');
+      setState(() => _messageError = 'Failed to save: $e');
     } finally {
-      if (mounted) setState(() => _saving = false);
+      if (mounted) setState(() => _savingMessage = false);
     }
   }
 
@@ -59,6 +88,46 @@ class _SettingsScreenState extends State<SettingsScreen> {
         padding: const EdgeInsets.all(16),
         children: [
           Text(
+            'Your name',
+            style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'This is what friends see for you throughout the app.',
+            style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _nameController,
+            maxLength: 60,
+            decoration: const InputDecoration(
+              hintText: 'Your name',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          if (_nameError != null) ...[
+            const SizedBox(height: 8),
+            Text(_nameError!, style: TextStyle(color: theme.colorScheme.error)),
+          ],
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            height: 48,
+            child: FilledButton(
+              onPressed: _savingName ? null : _saveName,
+              child: _savingName
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                    )
+                  : const Text('Save'),
+            ),
+          ),
+          const SizedBox(height: 32),
+          const Divider(),
+          const SizedBox(height: 24),
+          Text(
             'Your availability message',
             style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
           ),
@@ -70,7 +139,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SizedBox(height: 16),
           TextField(
-            controller: _controller,
+            controller: _messageController,
             maxLength: 200,
             maxLines: 3,
             decoration: const InputDecoration(
@@ -78,17 +147,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
               border: OutlineInputBorder(),
             ),
           ),
-          if (_error != null) ...[
+          if (_messageError != null) ...[
             const SizedBox(height: 8),
-            Text(_error!, style: TextStyle(color: theme.colorScheme.error)),
+            Text(_messageError!, style: TextStyle(color: theme.colorScheme.error)),
           ],
           const SizedBox(height: 8),
           SizedBox(
             width: double.infinity,
             height: 48,
             child: FilledButton(
-              onPressed: _saving ? null : _save,
-              child: _saving
+              onPressed: _savingMessage ? null : _saveMessage,
+              child: _savingMessage
                   ? const SizedBox(
                       width: 18,
                       height: 18,

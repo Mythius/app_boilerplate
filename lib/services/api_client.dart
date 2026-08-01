@@ -109,6 +109,15 @@ class ApiClient {
     return AppUser.fromJson(_decode(res) as Map<String, dynamic>);
   }
 
+  Future<AppUser> setName(String name) async {
+    final res = await http.put(
+      _uri('/me/name'),
+      headers: _headers,
+      body: jsonEncode({'name': name}),
+    );
+    return AppUser.fromJson(_decode(res) as Map<String, dynamic>);
+  }
+
   Future<AppUser> setAvailability(bool available) async {
     final res = await http.put(
       _uri('/me/availability'),
