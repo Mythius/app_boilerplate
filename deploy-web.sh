@@ -1,0 +1,1 @@
+scp -r ./build/web/* matthias@msouthwick.com:/var/servers/hangout-frontend
