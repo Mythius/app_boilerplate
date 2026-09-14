@@ -83,7 +83,7 @@ class _IncomingRequestTile extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
-        leading: FriendAvatar(name: request.displayName),
+        leading: FriendAvatar(name: request.displayName, avatarUrl: request.avatarUrl),
         title: Text(request.displayName),
         subtitle: const Text('Wants to be friends'),
         trailing: Row(
@@ -115,7 +115,7 @@ class _OutgoingRequestTile extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
-        leading: FriendAvatar(name: request.displayName),
+        leading: FriendAvatar(name: request.displayName, avatarUrl: request.avatarUrl),
         title: Text(request.displayName),
         trailing: Chip(
           label: const Text('Pending'),
@@ -136,7 +136,11 @@ class _FriendTile extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
-        leading: FriendAvatar(name: friend.displayName, available: friend.availableForHangout),
+        leading: FriendAvatar(
+          name: friend.displayName,
+          avatarUrl: friend.avatarUrl,
+          available: friend.availableForHangout,
+        ),
         title: Text(friend.displayName),
         subtitle: Text(friend.availableForHangout ? 'Available now' : 'Not available'),
         trailing: IconButton(

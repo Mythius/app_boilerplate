@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../services/api_client.dart';
 import '../state/app_state.dart';
@@ -50,11 +51,40 @@ class _AddFriendSheetState extends State<_AddFriendSheet> {
         _controller.clear();
       });
     } on ApiException catch (e) {
+      if (e.statusCode == 404 && e.inviteMessage != null) {
+        if (mounted) setState(() => _loading = false);
+        if (mounted) await _offerInvite(phone, e.inviteMessage!);
+        return;
+      }
       setState(() => _error = e.message);
     } catch (_) {
       setState(() => _error = 'Something went wrong. Please try again.');
     } finally {
       if (mounted) setState(() => _loading = false);
+    }
+  }
+
+  /// Shown when the typed number doesn't belong to anyone on Hangout yet —
+  /// offers to open the Messages app with the server-configured invite text
+  /// (`share_text` in the Config table) pre-filled, addressed to that number.
+  Future<void> _offerInvite(String phone, String inviteMessage) async {
+    final invite = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text("They're not on Hangout yet"),
+        content: const Text('Want to invite them by text?'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: const Text('Invite')),
+        ],
+      ),
+    );
+    if (invite != true) return;
+
+    final uri = Uri(scheme: 'sms', path: phone, queryParameters: {'body': inviteMessage});
+    final launched = await launchUrl(uri);
+    if (!launched && mounted) {
+      setState(() => _error = "Couldn't open your messaging app.");
     }
   }
 

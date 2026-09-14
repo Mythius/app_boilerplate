@@ -9,7 +9,14 @@ import '../models/friend_request.dart';
 class ApiException implements Exception {
   final int statusCode;
   final String message;
-  ApiException(this.statusCode, this.message);
+
+  /// Populated when the server's error body carried an `inviteMessage`
+  /// (currently just the `POST /friends/request` 404 for an unknown phone
+  /// number — the `share_text` config value to offer inviting that person
+  /// with). Null for every other error.
+  final String? inviteMessage;
+
+  ApiException(this.statusCode, this.message, {this.inviteMessage});
 
   @override
   String toString() => message;
@@ -59,10 +66,23 @@ class ApiClient {
 
   Map<String, String> get _headers => {
         'Content-Type': 'application/json',
+        ..._authHeaders,
+      };
+
+  Map<String, String> get _authHeaders => {
         if (_token != null) 'Authorization': 'Bearer $_token',
       };
 
   Uri _uri(String path) => Uri.parse('$baseUrl$path');
+
+  /// Resolves a server-relative path (e.g. the `/avatars/…` paths the API
+  /// returns for profile pictures) against whichever backend this build
+  /// talks to, so local dev and production both load the right images.
+  String? absoluteUrl(String? path) {
+    if (path == null || path.isEmpty) return null;
+    if (path.startsWith('http://') || path.startsWith('https://')) return path;
+    return '$baseUrl$path';
+  }
 
   dynamic _decode(http.Response res) {
     final body = res.body.isEmpty ? {} : jsonDecode(res.body);
@@ -70,7 +90,9 @@ class ApiClient {
       final message = (body is Map && body['error'] is String)
           ? body['error'] as String
           : 'Request failed (${res.statusCode})';
-      throw ApiException(res.statusCode, message);
+      final inviteMessage =
+          (body is Map && body['inviteMessage'] is String) ? body['inviteMessage'] as String : null;
+      throw ApiException(res.statusCode, message, inviteMessage: inviteMessage);
     }
     return body;
   }
@@ -133,6 +155,17 @@ class ApiClient {
       headers: _headers,
       body: jsonEncode({'availabilityMessage': message}),
     );
+    return AppUser.fromJson(_decode(res) as Map<String, dynamic>);
+  }
+
+  /// Uploads a new profile picture (already cropped and downscaled by the
+  /// app) and returns the updated user. The server sniffs the real image
+  /// format from the bytes, so no content type is sent alongside it.
+  Future<AppUser> uploadAvatar(String filePath) async {
+    final request = http.MultipartRequest('PUT', _uri('/me/avatar'))
+      ..headers.addAll(_authHeaders)
+      ..files.add(await http.MultipartFile.fromPath('file', filePath));
+    final res = await http.Response.fromStream(await request.send());
     return AppUser.fromJson(_decode(res) as Map<String, dynamic>);
   }
 

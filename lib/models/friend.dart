@@ -5,6 +5,7 @@ class Friend {
   final String? name;
   final String? phoneNumber;
   final bool availableForHangout;
+  final String? avatarUrl;
   final bool notify;
 
   const Friend({
@@ -14,6 +15,7 @@ class Friend {
     required this.name,
     required this.phoneNumber,
     required this.availableForHangout,
+    required this.avatarUrl,
     required this.notify,
   });
 
@@ -25,6 +27,7 @@ class Friend {
       name: json['name'] as String?,
       phoneNumber: json['phoneNumber'] as String?,
       availableForHangout: json['availableForHangout'] as bool? ?? false,
+      avatarUrl: json['avatarUrl'] as String?,
       notify: json['notify'] as bool? ?? true,
     );
   }
@@ -39,6 +42,7 @@ class Friend {
       name: name,
       phoneNumber: phoneNumber,
       availableForHangout: availableForHangout ?? this.availableForHangout,
+      avatarUrl: avatarUrl,
       notify: notify ?? this.notify,
     );
   }

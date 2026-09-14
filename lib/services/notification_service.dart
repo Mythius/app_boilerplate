@@ -1,7 +1,10 @@
+import 'dart:io';
+
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:http/http.dart' as http;
 
 /// "Friend became available" notifications, delivered by the backend via
 /// Firebase Cloud Messaging (see hangout-server's tools/fcm.ts) so they
@@ -81,11 +84,42 @@ class NotificationService {
   Future<void> _showForegroundMessage(RemoteMessage message) async {
     final notification = message.notification;
     if (notification == null) return;
+
+    // Android renders the sender's profile picture itself when the app is
+    // backgrounded, but a foreground notification is built here, so the image
+    // has to be fetched and handed over as a local file.
+    final avatarPath = await _downloadToTempFile(notification.android?.imageUrl);
+    final android = avatarPath == null
+        ? _channel
+        : AndroidNotificationDetails(
+            _channel.channelId,
+            _channel.channelName,
+            channelDescription: _channel.channelDescription,
+            importance: _channel.importance,
+            priority: _channel.priority,
+            largeIcon: FilePathAndroidBitmap(avatarPath),
+          );
+
     await _plugin.show(
       notification.hashCode,
       notification.title,
       notification.body,
-      const NotificationDetails(android: _channel, iOS: DarwinNotificationDetails()),
+      NotificationDetails(android: android, iOS: const DarwinNotificationDetails()),
     );
+  }
+
+  /// Best-effort — a notification without its picture beats no notification.
+  Future<String?> _downloadToTempFile(String? url) async {
+    if (url == null || url.isEmpty) return null;
+    try {
+      final res = await http.get(Uri.parse(url)).timeout(const Duration(seconds: 5));
+      if (res.statusCode != 200) return null;
+      final file = File('${Directory.systemTemp.path}/notif_${url.hashCode}.img');
+      await file.writeAsBytes(res.bodyBytes);
+      return file.path;
+    } catch (e) {
+      debugPrint('Could not load notification image: $e');
+      return null;
+    }
   }
 }

@@ -95,7 +95,11 @@ class _AvailableFriendTile extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: 8),
       child: ListTile(
-        leading: FriendAvatar(name: friend.displayName, available: true),
+        leading: FriendAvatar(
+          name: friend.displayName,
+          avatarUrl: friend.avatarUrl,
+          available: true,
+        ),
         title: Text(friend.displayName),
         subtitle: const Text('Available to hang out'),
       ),

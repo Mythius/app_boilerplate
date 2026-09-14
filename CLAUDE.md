@@ -50,6 +50,14 @@ Two distinct mechanisms exist here, don't conflate them:
 
 iOS push isn't set up (no `GoogleService-Info.plist`, no APNs key — needs a paid Apple Developer account, which doesn't exist yet). `Firebase.initializeApp()` is wrapped in try/catch specifically so this fails quietly on iOS instead of crashing; local notifications and everything else still work fine there, there's just no remote push yet.
 
+Availability pushes carry the sender's profile picture (`notification.image` in the FCM payload, an absolute URL built from the backend's `PUBLIC_BASE_URL`). Backgrounded/killed, Android renders that itself as a big picture. Foregrounded, the notification is built in `_showForegroundMessage`, which downloads the image and attaches it as a `largeIcon` instead — so the same push looks slightly different depending on app state, by design.
+
+## Profile pictures
+
+Stored server-side (see the hangout-server `CLAUDE.md`), referenced everywhere in the API as a **server-relative** path like `/avatars/<uuid>.jpg`. `ApiClient.absoluteUrl()` resolves it against whichever backend the build points at, so a local backend serves its own uploads instead of falling back to production. `FriendAvatar` is the only widget that renders one — it does the resolving itself and falls back to the person's initial when there's no picture or the fetch fails, so callers just pass `avatarUrl` straight through.
+
+Uploading (`settings_screen.dart`) goes `image_picker` → `image_cropper` (square, circular overlay to match how it's rendered) → `PUT /me/avatar`, capped at 512px and JPEG-compressed **on the device** — the backend does no image processing, it only validates. `image_cropper` needs the `com.yalantis.ucrop.UCropActivity` entry in `AndroidManifest.xml`; the crop step crashes at runtime without it.
+
 ## Branding assets
 
 `assets/branding/`:

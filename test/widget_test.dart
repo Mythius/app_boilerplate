@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 
 import 'package:hangout/main.dart';
+import 'package:hangout/models/app_user.dart';
+import 'package:hangout/screens/settings_screen.dart';
+import 'package:hangout/state/app_state.dart';
 
 void main() {
   // AppState.bootstrap() reads a token from flutter_secure_storage on
@@ -26,5 +30,28 @@ void main() {
 
     expect(find.byType(Image), findsOneWidget);
     expect(find.text('Sign in with Google'), findsOneWidget);
+  });
+
+  testWidgets('settings offers a profile picture, falling back to an initial', (tester) async {
+    final state = AppState()
+      ..currentUser = const AppUser(
+        id: 1,
+        email: 'ada@example.com',
+        name: 'Ada',
+        phoneNumber: '+15551234567',
+        availableForHangout: false,
+        availabilityMessage: null,
+        avatarUrl: null,
+      );
+    addTearDown(state.dispose);
+
+    await tester.pumpWidget(ChangeNotifierProvider<AppState>.value(
+      value: state,
+      child: const MaterialApp(home: SettingsScreen()),
+    ));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Add a photo'), findsOneWidget);
+    expect(find.text('A'), findsOneWidget);
   });
 }

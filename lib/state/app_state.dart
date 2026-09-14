@@ -122,6 +122,12 @@ class AppState extends ChangeNotifier with WidgetsBindingObserver {
     notifyListeners();
   }
 
+  Future<void> updateAvatar(String filePath) async {
+    final user = await _api.uploadAvatar(filePath);
+    currentUser = user;
+    notifyListeners();
+  }
+
   Future<void> setAvailability(bool available) async {
     final user = await _api.setAvailability(available);
     currentUser = user;

@@ -9,7 +9,7 @@
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Used to record audio when capturing video.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Used to pick photos and videos from your library.</string>
+	<string>Used to choose a profile picture from your library.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
 	<string>Used to save captured photos and videos.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>
@@ -54,6 +54,12 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<!-- Lets url_launcher's canLaunchUrl check succeed for the sms: scheme,
+	     used to open the Messages app pre-filled with an invite text. -->
+	<key>LSApplicationQueriesSchemes</key>
+	<array>
+		<string>sms</string>
+	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

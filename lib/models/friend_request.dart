@@ -4,6 +4,7 @@ class FriendRequest {
   final String email;
   final String? name;
   final String? phoneNumber;
+  final String? avatarUrl;
 
   const FriendRequest({
     required this.friendshipId,
@@ -11,6 +12,7 @@ class FriendRequest {
     required this.email,
     required this.name,
     required this.phoneNumber,
+    required this.avatarUrl,
   });
 
   factory FriendRequest.fromJson(Map<String, dynamic> json) {
@@ -20,6 +22,7 @@ class FriendRequest {
       email: json['email'] as String,
       name: json['name'] as String?,
       phoneNumber: json['phoneNumber'] as String?,
+      avatarUrl: json['avatarUrl'] as String?,
     );
   }
 

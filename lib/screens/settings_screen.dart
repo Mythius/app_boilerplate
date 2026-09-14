@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:image_cropper/image_cropper.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 
 import '../state/app_state.dart';
+import '../widgets/friend_avatar.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -15,6 +18,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   late final TextEditingController _messageController;
   bool _savingName = false;
   bool _savingMessage = false;
+  bool _savingPhoto = false;
   String? _nameError;
   String? _messageError;
 
@@ -33,6 +37,60 @@ class _SettingsScreenState extends State<SettingsScreen> {
     _nameController.dispose();
     _messageController.dispose();
     super.dispose();
+  }
+
+  /// Pick from the photo library, crop to a square (the cropper shows a
+  /// circular overlay to match how avatars are rendered), then upload. The
+  /// 512px cap and JPEG compression happen here so the server never has to
+  /// resize anything.
+  Future<void> _changePhoto() async {
+    final theme = Theme.of(context);
+    final appState = context.read<AppState>();
+    final messenger = ScaffoldMessenger.of(context);
+
+    final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
+    if (picked == null) return;
+
+    final cropped = await ImageCropper().cropImage(
+      sourcePath: picked.path,
+      maxWidth: 512,
+      maxHeight: 512,
+      aspectRatio: const CropAspectRatio(ratioX: 1, ratioY: 1),
+      compressFormat: ImageCompressFormat.jpg,
+      compressQuality: 85,
+      uiSettings: [
+        AndroidUiSettings(
+          toolbarTitle: 'Crop photo',
+          toolbarColor: theme.colorScheme.surface,
+          toolbarWidgetColor: theme.colorScheme.onSurface,
+          backgroundColor: theme.colorScheme.surface,
+          activeControlsWidgetColor: theme.colorScheme.primary,
+          cropStyle: CropStyle.circle,
+          lockAspectRatio: true,
+          hideBottomControls: true,
+          aspectRatioPresets: const [CropAspectRatioPreset.square],
+        ),
+        IOSUiSettings(
+          title: 'Crop photo',
+          cropStyle: CropStyle.circle,
+          aspectRatioLockEnabled: true,
+          resetAspectRatioEnabled: false,
+          aspectRatioPickerButtonHidden: true,
+          aspectRatioPresets: const [CropAspectRatioPreset.square],
+        ),
+      ],
+    );
+    if (cropped == null) return;
+
+    setState(() => _savingPhoto = true);
+    try {
+      await appState.updateAvatar(cropped.path);
+      messenger.showSnackBar(const SnackBar(content: Text('Photo updated')));
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text('Couldn\'t update photo: $e')));
+    } finally {
+      if (mounted) setState(() => _savingPhoto = false);
+    }
   }
 
   Future<void> _saveName() async {
@@ -82,11 +140,55 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final user = context.watch<AppState>().currentUser;
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          Center(
+            child: Column(
+              children: [
+                GestureDetector(
+                  onTap: _savingPhoto ? null : _changePhoto,
+                  child: Stack(
+                    children: [
+                      FriendAvatar(
+                        name: user?.displayName ?? '',
+                        avatarUrl: user?.avatarUrl,
+                        radius: 48,
+                      ),
+                      if (_savingPhoto)
+                        const Positioned.fill(
+                          child: CircleAvatar(
+                            backgroundColor: Colors.black45,
+                            child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                          ),
+                        ),
+                      Positioned(
+                        right: 0,
+                        bottom: 0,
+                        child: CircleAvatar(
+                          radius: 16,
+                          backgroundColor: theme.colorScheme.primary,
+                          child: Icon(
+                            Icons.photo_camera,
+                            size: 16,
+                            color: theme.colorScheme.onPrimary,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                TextButton(
+                  onPressed: _savingPhoto ? null : _changePhoto,
+                  child: Text(user?.avatarUrl == null ? 'Add a photo' : 'Change photo'),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 16),
           Text(
             'Your name',
             style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold),
